@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="th">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101116">
+  <title>เข้าสู่ระบบ · MONEYLOG</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body class="login-page">
+  <main class="login-shell">
+    <div class="brand brand-center"><span class="brand-mark">฿</span><span>MONEY<span class="brand-accent">LOG</span></span></div>
+    <section class="login-card">
+      <p class="eyebrow">PERSONAL FINANCE</p>
+      <h1>ยินดีต้อนรับ</h1>
+      <p class="muted">เข้าสู่ระบบเพื่อจัดการบัญชีรายรับ–รายจ่ายของคุณ</p>
+      {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+          {% for category, message in messages %}<div class="alert alert-{{ category }}">{{ message }}</div>{% endfor %}
+        {% endif %}
+      {% endwith %}
+      <form method="post" class="login-form">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <label for="password">รหัสผ่าน</label>
+        <input id="password" name="password" type="password" placeholder="กรอกรหัสผ่าน" required autofocus>
+        <button class="btn btn-primary btn-full" type="submit">เข้าสู่ระบบ <span>→</span></button>
+      </form>
+      <p class="login-hint">เริ่มต้นใช้งานในเครื่อง: รหัสผ่าน <strong>1234</strong></p>
+    </section>
+    <p class="footer-note">MONEYLOG · บันทึกทุกบาท วางแผนทุกวัน</p>
+  </main>
+</body>
+</html>

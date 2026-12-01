@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="th">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101116">
+  <title>บัญชีรายรับ–รายจ่าย · MONEYLOG</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <a class="brand" href="{{ url_for('index') }}"><span class="brand-mark">฿</span><span>MONEY<span class="brand-accent">LOG</span></span></a>
+      <div class="topbar-right">
+        <span class="today-label"><span class="status-dot"></span> บัญชีส่วนตัวของฉัน</span>
+        <form method="post" action="{{ url_for('logout') }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button class="btn btn-ghost btn-small" type="submit">ออกจากระบบ</button>
+        </form>
+      </div>
+    </header>
+
+    <main>
+      <section class="page-heading">
+        <div>
+          <p class="eyebrow">PERSONAL FINANCE TRACKER</p>
+          <h1>ภาพรวมการเงิน <span class="heading-dot">.</span></h1>
+          <p class="muted">ติดตามทุกความเคลื่อนไหวของเงินในที่เดียว</p>
+        </div>
+        <form class="month-picker" method="get" action="{{ url_for('index') }}">
+          <label for="month">เลือกเดือน</label>
+          <input id="month" type="month" name="month" value="{{ month }}" onchange="this.form.submit()">
+        </form>
+      </section>
+
+      {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+          <div class="flash-stack">
+            {% for category, message in messages %}<div class="alert alert-{{ category }}">{{ message }}</div>{% endfor %}
+          </div>
+        {% endif %}
+      {% endwith %}
+
+      <section class="balance-card">
+        <div class="balance-glow"></div>
+        <div class="balance-content">
+          <div class="balance-topline"><span>ยอดคงเหลือทั้งหมด</span><span class="balance-tag">ALL TIME</span></div>
+          <div class="balance-amount">{{ balance|money }}</div>
+          <p class="balance-caption">รายรับสะสม − รายจ่ายสะสม</p>
+        </div>
+        <div class="balance-symbol" aria-hidden="true">฿</div>
+        <div class="balance-bottom"><span>จัดการเงินอย่างมีเป้าหมาย</span><span class="balance-mini">MONEYLOG / 01</span></div>
+      </section>
+
+      <section class="stats-grid" aria-label="สรุปรายเดือน">
+        <article class="stat-card income-card">
+          <div class="stat-head"><span class="stat-icon income-icon">↙</span><span class="stat-label">รายรับเดือนนี้</span><span class="stat-period">{{ month }}</span></div>
+          <strong class="stat-value">{{ income_total|money }}</strong>
+          <span class="stat-foot">เงินที่ได้รับในเดือนที่เลือก</span>
+        </article>
+        <article class="stat-card expense-card">
+          <div class="stat-head"><span class="stat-icon expense-icon">↗</span><span class="stat-label">รายจ่ายเดือนนี้</span><span class="stat-period">{{ month }}</span></div>
+          <strong class="stat-value">{{ expense_total|money }}</strong>
+          <span class="stat-foot">เงินที่ใช้จ่ายในเดือนที่เลือก</span>
+        </article>
+        <article class="stat-card net-card">
+          <div class="stat-head"><span class="stat-icon net-icon">∑</span><span class="stat-label">คงเหลือเดือนนี้</span><span class="stat-period">NET</span></div>
+          <strong class="stat-value {% if month_net < 0 %}negative{% else %}positive{% endif %}">{{ month_net|money }}</strong>
+          <span class="stat-foot">รายรับหักรายจ่ายของเดือนนี้</span>
+        </article>
+      </section>
+
+      <section class="workspace-grid">
+        <section class="panel add-panel">
+          <div class="panel-heading">
+            <div><p class="eyebrow">NEW TRANSACTION</p><h2>เพิ่มรายการ</h2></div>
+            <span class="panel-count">01 / ADD</span>
+          </div>
+          <form method="post" action="{{ url_for('add_transaction') }}" class="transaction-form">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <div class="field-group">
+              <label>ประเภทรายการ</label>
+              <div class="type-switch">
+                <label class="type-option income-choice"><input type="radio" name="kind" value="income" checked><span>＋ รายรับ</span></label>
+                <label class="type-option expense-choice"><input type="radio" name="kind" value="expense"><span>－ รายจ่าย</span></label>
+              </div>
+            </div>
+            <div class="field-group">
+              <label for="title">ชื่อรายการ</label>
+              <input id="title" name="title" type="text" maxlength="120" placeholder="เช่น เงินเดือน, ค่าอาหาร" required>
+            </div>
+            <div class="form-row">
+              <div class="field-group">
+                <label for="amount">จำนวนเงิน (บาท)</label>
+                <div class="amount-input"><span>฿</span><input id="amount" name="amount" type="number" min="0.01" max="9999999999.99" step="0.01" placeholder="0.00" required></div>
+              </div>
+              <div class="field-group">
+                <label for="category">หมวดหมู่</label>
+                <select id="category" name="category" required>
+                  <option value="เงินเดือน">เงินเดือน</option>
+                  <option value="งานพิเศษ">งานพิเศษ</option>
+                  <option value="ขายของ">ขายของ</option>
+                  <option value="อาหาร">อาหาร</option>
+                  <option value="เดินทาง">เดินทาง</option>
+                  <option value="ของใช้">ของใช้</option>
+                  <option value="การศึกษา">การศึกษา</option>
+                  <option value="บิล/ค่าน้ำไฟ">บิล/ค่าน้ำไฟ</option>
+                  <option value="สุขภาพ">สุขภาพ</option>
+                  <option value="อื่น ๆ">อื่น ๆ</option>
+                </select>
+              </div>
+            </div>
+            <div class="field-group">
+              <label for="transaction_date">วันที่</label>
+              <input id="transaction_date" name="transaction_date" type="date" value="{{ today }}" required>
+            </div>
+            <div class="field-group">
+              <label for="note">หมายเหตุ <span class="optional">(ไม่บังคับ)</span></label>
+              <textarea id="note" name="note" rows="2" maxlength="300" placeholder="รายละเอียดเพิ่มเติม..."></textarea>
+            </div>
+            <button class="btn btn-primary btn-full" type="submit">บันทึกรายการ <span>＋</span></button>
+          </form>
+        </section>
+
+        <section class="panel history-panel">
+          <div class="panel-heading history-heading">
+            <div><p class="eyebrow">TRANSACTION HISTORY</p><h2>รายการล่าสุด</h2></div>
+            <a class="btn btn-outline btn-small" href="{{ url_for('export_csv', month=month) }}"><span>↓</span> ส่งออก CSV</a>
+          </div>
+          <div class="history-summary"><span>รายการในเดือนที่เลือก</span><strong>{{ transaction_count }} รายการ</strong></div>
+          {% if transactions %}
+            <div class="transaction-list">
+              {% for item in transactions %}
+                <article class="transaction-item">
+                  <div class="transaction-symbol {% if item.kind == 'income' %}symbol-income{% else %}symbol-expense{% endif %}">{% if item.kind == 'income' %}＋{% else %}－{% endif %}</div>
+                  <div class="transaction-info">
+                    <strong>{{ item.title }}</strong>
+                    <span>{{ item.category }}{% if item.note %} · {{ item.note }}{% endif %}</span>
+                    <small>{{ item.transaction_date.strftime('%d/%m/%Y') }}</small>
+                  </div>
+                  <div class="transaction-amount-wrap">
+                    <strong class="transaction-amount {% if item.kind == 'income' %}positive{% else %}negative{% endif %}">{% if item.kind == 'income' %}+{% else %}−{% endif %}{{ item.amount|money }}</strong>
+                    <form method="post" action="{{ url_for('delete_transaction', transaction_id=item.id) }}" onsubmit="return confirm('ต้องการลบรายการนี้ใช่ไหม?')">
+                      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                      <button class="delete-btn" type="submit" aria-label="ลบรายการ {{ item.title }}">ลบ</button>
+                    </form>
+                  </div>
+                </article>
+              {% endfor %}
+            </div>
+          {% else %}
+            <div class="empty-state"><div class="empty-icon">฿</div><strong>ยังไม่มีรายการในเดือนนี้</strong><span>เริ่มบันทึกรายรับหรือรายจ่ายของคุณได้เลย</span></div>
+          {% endif %}
+          <div class="history-foot"><span>แสดงข้อมูลตามเดือนที่เลือก</span><span>ปลอดภัยด้วยรหัสผ่าน</span></div>
+        </section>
+      </section>
+    </main>
+    <footer class="site-footer"><span>© {{ today[:4] }} MONEYLOG</span><span>บันทึกทุกบาท วางแผนทุกวัน</span></footer>
+  </div>
+  <script src="{{ url_for('static', filename='app.js') }}"></script>
+</body>
+</html>
